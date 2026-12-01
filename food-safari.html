@@ -66,11 +66,11 @@ main .wrap{padding-block:36px 72px;display:grid;gap:44px}
 .group h2{font-size:clamp(26px,3.6vw,36px);font-weight:700;margin-bottom:6px}
 .group > p{color:var(--muted);margin-bottom:20px}
 .cards{display:grid;gap:8px}
-.cat{display:grid;gap:4px;padding-top:18px}
-.cat h3{font-family:var(--vn);font-size:17px;font-weight:700;letter-spacing:0;display:flex;align-items:baseline;gap:8px;padding-bottom:8px;border-bottom:2px solid var(--fg)}
-.cat h3 .ct{font-weight:600;font-size:14px;color:var(--muted)}
-.rows{display:grid;align-items:start;grid-template-columns:repeat(auto-fill,minmax(min(440px,100%),1fr));column-gap:40px}
+.rows{border-top:2px solid var(--fg);display:grid;align-items:start;grid-template-columns:repeat(auto-fill,minmax(min(440px,100%),1fr));column-gap:40px}
 .place{border-bottom:1px solid var(--line)}
+.more{all:unset;box-sizing:border-box;justify-self:start;cursor:pointer;margin-top:16px;font-weight:700;font-size:15px;padding:10px 20px;border-radius:999px;border:1.5px solid var(--fg)}
+.more:hover{background:var(--fg);color:var(--bg)}
+.more:focus-visible{outline:3px solid var(--terracotta);outline-offset:2px}
 .place summary{list-style:none;cursor:pointer;display:grid;grid-template-columns:1fr auto 14px;gap:14px;align-items:center;padding:14px 2px}
 .place summary::-webkit-details-marker{display:none}
 .place summary:focus-visible{outline:3px solid var(--terracotta);outline-offset:2px;border-radius:6px}
@@ -224,14 +224,13 @@ footer .wrap{display:flex;flex-wrap:wrap;gap:12px 28px;justify-content:space-bet
       '<span class="side">'+side+'</span><span class="chev" aria-hidden="true"></span></summary>'+
       '<div class="body">'+body+'</div></details>';
   }
-  function block(list){
-    var by={},order=[];
-    list.forEach(function(x){var k=x.dt||'Other';if(!by[k]){by[k]=[];order.push(k)}by[k].push(x)});
-    order.sort(function(a,b){return by[b].length-by[a].length||a.localeCompare(b)});
-    return order.map(function(k){
-      var items=by[k].slice().sort(function(a,b){return (b.f?1:0)-(a.f?1:0)||a.n.localeCompare(b.n,'vi')});
-      return '<div class="cat"><h3>'+esc(k)+' <span class="ct">'+items.length+'</span></h3><div class="rows">'+items.map(row).join('')+'</div></div>';
-    }).join('');
+  var OPEN={}, TOP=4;
+  function block(list,sec,filtered){
+    var items=list.slice().sort(function(a,b){return (b.f?1:0)-(a.f?1:0)||a.n.localeCompare(b.n,'vi')});
+    var all=filtered||OPEN[sec]||items.length<=TOP, show=all?items:items.slice(0,TOP);
+    var html='<div class="rows">'+show.map(row).join('')+'</div>';
+    if(!filtered && items.length>TOP) html+='<button type="button" class="more" data-sec="'+sec+'" aria-expanded="'+(!!OPEN[sec])+'">'+(OPEN[sec]?'Show fewer':'Show all '+items.length+' places')+'</button>';
+    return html;
   }
   var q=document.getElementById('q'), P=document.getElementById('fPrice'), L=document.getElementById('fLoc'), C=document.getElementById('fCui'), D=document.getElementById('fDish'),
       LT=document.getElementById('fLate'), BK=document.getElementById('fBook'), FV=document.getElementById('fFav'), CL=document.getElementById('fClear'), FB=document.getElementById('fbtn'), FP=document.getElementById('fpanel');
@@ -257,12 +256,13 @@ footer .wrap{display:flex;flex-wrap:wrap;gap:12px 28px;justify-content:space-bet
         return true;
       });
       g.hidden=!list.length; shown+=list.length;
-      g.querySelector('.cards').innerHTML=block(list);
+      g.querySelector('.cards').innerHTML=block(list,s,!!(n||term));
     });
     document.getElementById('empty').hidden=shown>0;
   }
   [P,L,C,D,LT,BK,FV].forEach(function(e){e.addEventListener('change',render)});
   q.addEventListener('input',render);
+  document.addEventListener('click',function(e){var b=e.target.closest('.more');if(!b)return;var k=b.dataset.sec;OPEN[k]=!OPEN[k];render();if(!OPEN[k])document.getElementById('g-'+k).scrollIntoView({block:'start'});});
   CL.addEventListener('click',function(){q.value='';P.value=L.value=C.value=D.value='';LT.checked=BK.checked=FV.checked=false;render()});
   FB.addEventListener('click',function(){var o=FP.classList.toggle('open');FB.setAttribute('aria-expanded',o)});
   render();
